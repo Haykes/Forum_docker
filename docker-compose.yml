@@ -7,10 +7,10 @@ networks:
 services:
   db:
     image: mysql:5.7
-    ports:
-      - "3307:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: jhkijh104
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD requis}
+      MYSQL_USER: forum
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
       MYSQL_DATABASE: forum_docker
     volumes:
       - db-data:/var/lib/mysql
@@ -24,10 +24,9 @@ services:
     depends_on:
       - db
     environment:
-      PORT: 3000
       DB_HOST: db
-      DB_USER: root
-      DB_PASSWORD: jhkijh104
+      DB_USER: forum
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
       DB_NAME: forum_docker
     networks:
       - mynetwork
@@ -39,10 +38,9 @@ services:
     depends_on:
       - db
     environment:
-      PORT: 3000
       DB_HOST: db
-      DB_USER: root
-      DB_PASSWORD: jhkijh104
+      DB_USER: forum
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
       DB_NAME: forum_docker
     networks:
       - mynetwork

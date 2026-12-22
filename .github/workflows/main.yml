@@ -1,46 +1,44 @@
-name: CI/CD Pipeline with Docker Swarm Deployment
+name: Forum · déploiement manuel sur Swarm
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Setup SSH
-        uses: webfactory/ssh-agent@v0.5.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+          persist-credentials: false
 
-      - name: Create .env file
+      - name: Préparer la connexion au serveur de test
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          echo "DB_HOST=${{ secrets.DB_HOST }}" > .env
-          echo "DB_USER=${{ secrets.DB_USER }}" >> .env
-          echo "DB_PASSWORD=${{ secrets.DB_PASSWORD }}" >> .env
-          echo "DB_NAME=${{ secrets.DB_NAME }}" >> .env
+          set -eu
+          test -n "$SSH_PRIVATE_KEY" && test -n "$SSH_KNOWN_HOSTS" || exit 1
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  IdentityFile ~/.ssh/deploy_key' '  IdentitiesOnly yes' '  BatchMode yes' '  StrictHostKeyChecking yes' >> ~/.ssh/config
 
-      - name: Transfer .env file to EC2 Manager
+      - name: Appliquer la configuration sur le gestionnaire de test
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
-          scp -o StrictHostKeyChecking=no .env ec2-user@ec2-35-180-230-219.eu-west-3.compute.amazonaws.com:~/
-
-      - name: Transfer docker-compose.yml to EC2 Manager
-        run: |
-          scp -o StrictHostKeyChecking=no ./docker-compose.yml ec2-user@ec2-35-180-230-219.eu-west-3.compute.amazonaws.com:~/
-
-      - name: Deploy to Docker Swarm Manager
-        run: |
-          ssh -o StrictHostKeyChecking=no ec2-user@ec2-35-180-230-219.eu-west-3.compute.amazonaws.com '
-            docker stack deploy --compose-file ~/docker-compose.yml forumsebastiengosselin
-          '
-
-      - name: Verify deployment
-        run: |
-          ssh -o StrictHostKeyChecking=no ec2-user@ec2-35-180-230-219.eu-west-3.compute.amazonaws.com '
-            docker service ls
-          '
+          set -eu
+          test -n "$SSH_USER" && test -n "$SSH_HOST" || exit 1
+          ssh "$SSH_USER@$SSH_HOST" '
+            set -eu
+            set -a
+            . "$HOME/forum.env"
+            set +a
+            docker stack deploy --compose-file - forumsebastiengosselin
+          ' < docker-compose.yml
