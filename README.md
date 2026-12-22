@@ -21,8 +21,10 @@ docker build -t haykes/thread:latest thread
 
 Renseigner séparément `DB_PASSWORD` et `MYSQL_ROOT_PASSWORD` dans l’environnement de test. Le modèle [.env.example](.env.example) indique les noms attendus. Pour Swarm, exporter ces variables dans le shell avant d’utiliser la configuration. Les applications utilisent le compte `forum`. Le compte administrateur reste réservé à MySQL.
 
-Le [script SQL](init-db/01-init.sql) crée la table des messages sur une base de test. Le fil utilise le port 80 et l’envoi le port 8080. Cet exercice sans authentification est prévu pour un réseau de laboratoire isolé.
+Le [script SQL](init-db/01-init.sql) crée la table des messages sur une base de test. Renseigner `FORUM_INIT_SQL` avec le chemin absolu de ce fichier sur le nœud qui héberge MySQL. Les deux services écoutent sur le port 8080 du réseau interne. Aucun port n’est publié par défaut. Cet exercice sans authentification est prévu pour un réseau de laboratoire isolé.
 
 ## Déploiement du TP
 
-Le déploiement se déclenche manuellement depuis GitHub Actions sur `main`. Il nécessite un serveur de test et sa clé d’hôte vérifiée dans `SSH_KNOWN_HOSTS`. Les variables de la base doivent être présentes dans `~/forum.env` sur le gestionnaire Swarm.
+Le déploiement se déclenche manuellement depuis GitHub Actions sur `main`. Il nécessite un serveur de test et sa clé d’hôte vérifiée dans `SSH_KNOWN_HOSTS`. Les variables de la base et `FORUM_INIT_SQL` doivent être présentes dans `~/forum.env` sur le gestionnaire Swarm.
+
+Utiliser des images reconstruites avec Node.js 24 et un volume neuf pour MySQL 8.4. Les anciens volumes restent séparés. Pour consulter le fil depuis le réseau du TP, utiliser un proxy authentifié sur le réseau interne.

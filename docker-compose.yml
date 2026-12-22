@@ -6,21 +6,23 @@ networks:
 
 services:
   db:
-    image: mysql:5.7
+    image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD requis}
       MYSQL_USER: forum
       MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requis}
       MYSQL_DATABASE: forum_docker
     volumes:
-      - db-data:/var/lib/mysql
+      - db84-data:/var/lib/mysql
+      - type: bind
+        source: ${FORUM_INIT_SQL:?Chemin absolu du script SQL requis}
+        target: /docker-entrypoint-initdb.d/01-init.sql
+        read_only: true
     networks:
       - mynetwork
 
   thread:
     image: haykes/thread:latest
-    ports:
-      - "80:80"
     depends_on:
       - db
     environment:
@@ -33,8 +35,6 @@ services:
 
   sender:
     image: haykes/sender:latest
-    ports:
-      - "8080:8080"
     depends_on:
       - db
     environment:
@@ -46,4 +46,4 @@ services:
       - mynetwork
 
 volumes:
-  db-data:
+  db84-data:
